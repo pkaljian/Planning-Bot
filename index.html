@@ -1,0 +1,89 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Minimal Chatbot</title>
+<style>
+:root { font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial; }
+body { margin: 0; background: #0b0c10; color: #e9eef2; display: grid; place-items: center; height: 100vh; }
+.chat { width: min(720px, 92vw); background: #11151a; border: 1px solid #1f2833; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); display: grid; grid-template-rows: 64px 1fr auto; overflow: hidden; }
+.chat header { display: flex; align-items: center; gap: 12px; padding: 0 16px; border-bottom: 1px solid #1f2833; background: #0f1318; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: #66fcf1; }
+.title { font-weight: 700; letter-spacing: .2px; }
+.log { padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 80%; padding: 10px 12px; border-radius: 12px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+.bot { background: #0b1620; border: 1px solid #1f2833; align-self: flex-start; }
+.you { background: #243241; border: 1px solid #2c3a49; align-self: flex-end; }
+form { display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 12px; border-top: 1px solid #1f2833; background: #0f1318; }
+input[type="text"] { background: #0b0f14; border: 1px solid #1f2833; padding: 12px; border-radius: 10px; color: #e9eef2; }
+button { background: #66fcf1; color: #062226; border: none; padding: 0 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+.hint { opacity: .7; font-size: 12px; padding: 0 16px 12px; }
+</style>
+</head>
+<body>
+<div class="chat">
+<header>
+<div class="dot"></div>
+<div class="title">Minimal Chatbot</div>
+</header>
+<div id="log" class="log"></div>
+<div class="hint">Try: "hi", "what are your hours?", "pricing", or ask for a human.</div>
+<form id="form">
+<input id="input" type="text" placeholder="Type a message…" autocomplete="off" />
+<button id="send" type="submit">Send</button>
+</form>
+</div>
+
+
+<script>
+const API = localStorage.getItem('chat_api') || 'http://localhost:8000/chat';
+const log = document.getElementById('log');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+
+
+function add(role, text){
+const div = document.createElement('div');
+div.className = `msg ${role}`;
+div.textContent = text;
+log.appendChild(div);
+log.scrollTop = log.scrollHeight;
+}
+
+
+async function send(text){
+add('you', text);
+const payload = { message: text, session_id: getSessionId() };
+try {
+const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+const data = await res.json();
+add('bot', data.reply || '(no reply)');
+} catch (e){
+add('bot', 'Hmm, I could not reach the server. Is it running on port 8000?');
+}
+}
+
+
+function getSessionId(){
+let id = localStorage.getItem('chat_session');
+if(!id){ id = crypto.randomUUID(); localStorage.setItem('chat_session', id); }
+return id;
+}
+
+
+// Welcome message
+add('bot', 'Hey! I can help with pricing, hours, features, onboarding — what do you need?');
+
+
+form.addEventListener('submit', (e)=>{
+e.preventDefault();
+const text = input.value.trim();
+if(!text) return;
+input.value='';
+send(text);
+});
+</script>
+</body>
+</html>
